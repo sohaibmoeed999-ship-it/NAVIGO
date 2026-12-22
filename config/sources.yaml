@@ -1,0 +1,116 @@
+# Navigo Data Collection & RAG Auto-Update Configuration
+# Primary policy: Always scrape authoritative official sources first; respect robots.txt and polite rate limits.
+
+pipeline:
+  user_agent: "NavigoResearchBot/1.0 (+https://navigo.local; academic-visa-data-collector)"
+  request_timeout_seconds: 20
+  min_delay_seconds: 1.5
+  max_retries: 2
+  respect_robots_txt: true
+  output_excel_dir: "data/excel"
+  state_db_path: "data/state/navigo_tracker.db"
+  rag_local_store_path: "data/rag_vectors.db"
+
+schedules:
+  # Embassy & attestation rules change frequently -> check daily
+  visa_rules_bot: "daily"
+  pakistan_docs_bot: "daily"
+  # Universities & scholarships -> check weekly
+  university_bot: "weekly"
+  scholarship_bot: "weekly"
+
+bots:
+  university_bot:
+    target_count: 50
+    degree_levels: ["Bachelor", "Master"]
+    languages: ["English", "German"]
+    sources:
+      - name: "Top 50 German Universities (DFG Förderatlas / Excellence / TU9 / U15 / UAS7)"
+        url: "config/top_50_universities.yaml"
+        role: "curated_top_50"
+      - name: "DAAD International Programmes API (All Bachelor & Master Disciplines)"
+        url: "https://www2.daad.de/deutschland/studienangebote/international-programmes/api/solr/en/search.json"
+        role: "daad_courses_api"
+        max_courses: 2500
+      - name: "uni-assist University Admission Check"
+        url: "https://www.uni-assist.de/en/tools/check-university-admission/"
+        role: "admission_route"
+
+  scholarship_bot:
+    sources:
+      - name: "DAAD Scholarships Overview"
+        url: "https://www.daad.de/en/studying-in-germany/scholarships/"
+        country_scope: "Germany"
+      - name: "DAAD Scholarships & Funding Programmes"
+        url: "https://www.daad.de/en/studying-in-germany/scholarships/daad-scholarships/"
+        country_scope: "Germany"
+      - name: "DAAD Funding Options & Deutschlandstipendium"
+        url: "https://www.daad.de/en/studying-in-germany/scholarships/funding-options/"
+        country_scope: "Germany"
+      - name: "DAAD Pakistan Funding"
+        url: "https://www.daad.pk/en/find-funding/"
+        country_scope: "Germany_Pakistan"
+      - name: "DAAD Pakistan Scholarship Programmes"
+        url: "https://www.daad.pk/en/find-funding/daad-scholarship-programmes-for-pakistan/"
+        country_scope: "Germany_Pakistan"
+      - name: "DAAD Pakistan HEC Applicants"
+        url: "https://www.daad.pk/en/find-funding/hec-scholarship-applicants/"
+        country_scope: "Germany_Pakistan"
+      - name: "HEC Pakistan Scholarships Portal"
+        url: "https://scholarship.hec.gov.pk/"
+        country_scope: "Pakistan"
+      - name: "HEC Overseas Scholarships"
+        url: "https://www.hec.gov.pk/english/scholarshipsgrants/Pages/default.aspx"
+        country_scope: "Pakistan"
+
+  visa_rules_bot:
+    sources:
+      - name: "German Embassy Pakistan Services"
+        url: "https://pakistan.diplo.de/pk-en/service"
+        jurisdiction: "Islamabad & Karachi"
+      - name: "German Missions Pakistan - Student Visa"
+        url: "https://pakistan.diplo.de/pk-en/service/2-study-visa-seite-1676104"
+        jurisdiction: "Islamabad & Karachi"
+      - name: "German Missions Pakistan - Financing Your Stay"
+        url: "https://pakistan.diplo.de/pk-en/service/1995528-1995528"
+        jurisdiction: "Blocked Account & Financial Proof"
+      - name: "Federal Foreign Office Consular Services Portal"
+        url: "https://digital.diplo.de/"
+        jurisdiction: "Germany Digital Portal"
+      - name: "uni-assist Application Information"
+        url: "https://www.uni-assist.de/en/how-to-apply/get-information/"
+        jurisdiction: "Academic Eligibility"
+      - name: "Study in Germany - Visa & Proof of Finances"
+        url: "https://www.study-in-germany.de/en/plan-your-studies/requirements/visa/"
+        jurisdiction: "Blocked Account & Visa Rules"
+
+  pakistan_docs_bot:
+    sources:
+      - name: "HEC Degree Attestation System (DAS)"
+        url: "https://www.hec.gov.pk/english/services/students/das/Pages/Degree-Attestation.aspx"
+        institution: "HEC Pakistan"
+        category: "Degree Attestation"
+      - name: "HEC Degree Attestation e-Services"
+        url: "https://eservices.hec.gov.pk/"
+        institution: "HEC Pakistan"
+        category: "e-Services Portal"
+      - name: "IBCC Attestation Application Process"
+        url: "https://ibcc.edu.pk/attestation-application-process/"
+        institution: "IBCC Pakistan"
+        category: "Matric & Intermediate Attestation"
+      - name: "IBCC Attestation Requirements"
+        url: "https://ibcc.edu.pk/attestation/requirements-for-attestation/"
+        institution: "IBCC Pakistan"
+        category: "Matric & Intermediate Requirements"
+      - name: "IBCC Attestation FAQs"
+        url: "https://ibcc.edu.pk/faqs/attestation-faqs/"
+        institution: "IBCC Pakistan"
+        category: "IBCC FAQs & Fees"
+      - name: "German Missions Pakistan - Legalisation & Attestation"
+        url: "https://pakistan.diplo.de/pk-en/service/legal-uess-1680522"
+        institution: "German Embassy & Consulate Pakistan"
+        category: "Legalisation, Certified Copies & Sworn Translation"
+      - name: "Pakistan Consulate Frankfurt - Police Clearance Guidance"
+        url: "https://pakmissionfrankfurt.de/"
+        institution: "Pakistan Mission Germany"
+        category: "Police Clearance & Overseas Attestation"

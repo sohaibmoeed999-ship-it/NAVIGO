@@ -1,0 +1,1 @@
+"""NAVIGO Backend Application Package."""
